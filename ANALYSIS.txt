@@ -1,0 +1,89 @@
+========================================================
+CS 3310 - Programming Assignment 3
+ANALYSIS
+Hung Anh Ho  |  Login ID: 018189015
+Spring 2026
+========================================================
+
+
+1. ALGORITHM OVERVIEW
+---------------------
+The program finds the minimum cost path between two specified posts
+(vertices) in a directed-acyclic network where vertices are linearly
+ordered 0, 1, 2, ..., n-1 and edges only go forward (i -> j requires
+i < j). The cost matrix is given as an upper-triangular n x n matrix.
+
+The algorithm used is interval Dynamic Programming (DP). Rather than
+exploring all possible paths (brute-force) or using a greedy choice,
+DP breaks the problem into overlapping subproblems and reuses their
+solutions to build up the global optimum.
+
+
+2. RECURSIVE FORMULA FOR OPTIMAL COSTS
+---------------------------------------
+Define:
+
+  opt(i, j) = the minimum cost to travel from post i to post j
+              (where i < j).
+
+Base case (adjacent or directly connected posts):
+
+  opt(i, i)   = 0                     (trivially, no travel needed)
+  opt(i, i+1) = cost(i, i+1)          (only one direct edge exists)
+
+Recursive case (gap = j - i >= 2):
+
+  opt(i, j) = min( cost(i, j),
+                   min over all k where i < k < j
+                       of ( opt(i, k) + opt(k, j) ) )
+
+In words: the cheapest way to go from i to j is either the direct
+edge cost(i, j), or to stop at some intermediate post k and combine
+the cheapest sub-paths i -> k and k -> j.
+
+The split vertex k* that achieves the minimum is stored in a
+next[i][j] table to enable path reconstruction:
+
+  next[i][j] = k*   if an intermediate stop is cheaper
+  next[i][j] = -1   if the direct edge cost(i, j) is optimal
+
+Path reconstruction (recursive):
+  - If next[i][j] == -1  =>  path is  i -> j
+  - Otherwise            =>  path is  path(i, k*) then path(k*, j)
+
+
+3. THEORETICAL RUNTIME ANALYSIS
+---------------------------------
+Let n = number of vertices (posts).
+
+The DP table has O(n^2) cells (one per pair i < j).
+Each cell opt[i][j] is computed by examining all split points k
+between i and j, which takes O(j - i) work.
+
+Total work across all cells:
+
+  T(n) = SUM_{gap=2}^{n-1}  SUM_{i=0}^{n-1-gap}  (gap - 1)
+
+       = SUM_{gap=2}^{n-1}  (n - gap) * (gap - 1)
+
+This is a well-known sum that evaluates to O(n^3).
+
+More precisely:
+  - There are O(n^2) pairs (i, j).
+  - Each pair requires up to O(n) work to check all k.
+  - Overall: T(n) = O(n^3).
+
+Space complexity:
+  - cost[][] matrix  : O(n^2)  (input)
+  - opt[][]  matrix  : O(n^2)  (DP table)
+  - next[][] matrix  : O(n^2)  (split table for path reconstruction)
+  - Total            : O(n^2)
+
+
+4. SUMMARY
+----------
+  Algorithm        : Interval Dynamic Programming
+  Key recurrence   : opt(i,j) = min( cost(i,j),
+                                     min_{i<k<j}( opt(i,k) + opt(k,j) ) )
+  Time complexity  : O(n^3)
+  Space complexity : O(n^2)
